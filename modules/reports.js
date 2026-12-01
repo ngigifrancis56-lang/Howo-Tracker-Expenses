@@ -62,7 +62,7 @@ export function initReports({getData}) {
       ['Vehicle / business expenses',money(r.otherExpenses)],
       ['Total operating costs',money(r.operatingCosts)],
       ['Driver pay',money(r.driverPay)],
-      ['General / unassigned expenses not allocated to this vehicle',r.unallocatedExpenses.length?money(r.unallocatedExpenseTotal):money(0)],
+      ...(r.unallocatedExpenses.length?[['General / unassigned expenses excluded from this vehicle',money(r.unallocatedExpenseTotal)]]:[]),
       ['NET PROFIT',money(r.profit)]
     ];
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Apex Logistic Group - Fleet Report</title>
