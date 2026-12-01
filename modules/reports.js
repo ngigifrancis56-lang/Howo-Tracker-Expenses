@@ -1,5 +1,5 @@
 import { $, money, name, table, esc } from "./utils.js";
-import { expenseTotal } from "./finance.js";
+import { expenseTotal, tripNetProfit, calculateNetProfit } from "./finance.js";
 
 export function initReports({getData}) {
   let latestReport=null;
@@ -10,19 +10,22 @@ export function initReports({getData}) {
     const to=$('reportTo').value;
     const vehicleId=$('reportVehicle').value;
     const trips=data.trips.filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)&&(vehicleId==='__all__'||x.vehicleId===vehicleId));
-    const expenses=data.expenses.filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)&&(vehicleId==='__all__'||x.vehicleId===vehicleId));
+    const periodExpenses=data.expenses.filter(x=>(!from||x.date>=from)&&(!to||x.date<=to));
+    const expenses=periodExpenses.filter(x=>vehicleId==='__all__'||x.vehicleId===vehicleId);
+    const unallocatedExpenses=vehicleId==='__all__'?[]:periodExpenses.filter(x=>!x.vehicleId);
     const income=trips.reduce((sum,x)=>sum+Number(x.income||0),0);
     const tripCosts=expenseTotal(trips);
     const otherExpenses=expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
+    const unallocatedExpenseTotal=unallocatedExpenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
     const driverPay=trips.reduce((sum,x)=>sum+Number(x.driverPay||0),0);
     return {
       from,to,vehicleId,
       vehicle:vehicleId==='__all__'?'All vehicles':name(data.vehicles,vehicleId),
-      trips,expenses,
+      trips,expenses,unallocatedExpenses,unallocatedExpenseTotal,
       income,tripCosts,otherExpenses,
       operatingCosts:tripCosts+otherExpenses,
       driverPay,
-      profit:income-tripCosts-otherExpenses-driverPay,
+      profit:calculateNetProfit(income,tripCosts,otherExpenses,driverPay),
       data
     };
   }
@@ -31,7 +34,7 @@ export function initReports({getData}) {
     const tripRows=r.trips.map(x=>[
       esc(x.date),esc(name(r.data.vehicles,x.vehicleId)),esc(name(r.data.drivers,x.driverId)),
       esc(x.material),money(x.income),money(Number(x.fuel||0)+Number(x.otherCost||0)),
-      money(x.driverPay),money(Number(x.income||0)-Number(x.fuel||0)-Number(x.otherCost||0)-Number(x.driverPay||0))
+      money(x.driverPay),money(tripNetProfit(x))
     ]);
     const expenseRows=r.expenses.map(x=>[
       esc(x.date),esc(name(r.data.vehicles,x.vehicleId)),esc(x.category||'Other'),
@@ -44,6 +47,7 @@ export function initReports({getData}) {
       <div class="card metric"><small>Driver pay</small><strong>${money(r.driverPay)}</strong></div>
       <div class="card metric"><small>Net profit</small><strong class="${r.profit<0?'red':'green'}">${money(r.profit)}</strong></div>
     </div>
+    ${r.unallocatedExpenses.length?`<div class="notice">${r.unallocatedExpenses.length} general/unassigned business expense(s), totalling ${money(r.unallocatedExpenseTotal)}, are not included in this vehicle's profit because they have not been assigned to a vehicle. They remain included in All vehicles reports.</div>`:''}
     <div class="section"><h3>Trip details</h3>${table(['Date','Vehicle','Driver','Material','Income','Trip costs','Driver pay','Net'],tripRows)}</div>
     <div class="section"><h3>Other expenses</h3>${table(['Date','Vehicle','Category','Vendor','Amount','Notes'],expenseRows)}</div>`;
   }
@@ -58,6 +62,7 @@ export function initReports({getData}) {
       ['Vehicle / business expenses',money(r.otherExpenses)],
       ['Total operating costs',money(r.operatingCosts)],
       ['Driver pay',money(r.driverPay)],
+      ...(r.unallocatedExpenses.length?[['General / unassigned expenses excluded from this vehicle',money(r.unallocatedExpenseTotal)]]:[]),
       ['NET PROFIT',money(r.profit)]
     ];
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Apex Logistic Group - Fleet Report</title>
@@ -85,6 +90,7 @@ export function initReports({getData}) {
       </div>
       <h2>Financial summary</h2><table class="totals"><tbody>${summary.map(([label,value])=>`<tr class="${label==='NET PROFIT'?'profit':''}"><td>${label}</td><td>${value}</td></tr>`).join('')}</tbody></table>
       <h2>Trip register</h2><table><thead><tr><th>Date</th><th>Vehicle</th><th>Driver</th><th>Material</th><th class="num">Income</th><th class="num">Trip costs</th><th class="num">Driver pay</th><th class="num">Net</th></tr></thead><tbody>${tripRows||'<tr><td colspan="8">No trips found for this selection.</td></tr>'}</tbody></table>
+      ${r.unallocatedExpenses.length?`<p><b>Note:</b> General/unassigned expenses totalling ${money(r.unallocatedExpenseTotal)} are excluded from this vehicle-specific profit. They are included in All vehicles reports.</p>`:''}
       <h2>Vehicle & business expenses</h2><table><thead><tr><th>Date</th><th>Vehicle</th><th>Category</th><th>Vendor</th><th class="num">Amount</th><th>Notes</th></tr></thead><tbody>${expenseRows||'<tr><td colspan="6">No separate expenses found for this selection.</td></tr>'}</tbody></table>
       <footer>Apex Logistic Group · All amounts in Kenyan Shillings (KES) · Confidential business report</footer>
       <div class="no-print" style="margin-top:20px"><button onclick="window.print()">Print / Save as PDF</button><p>Choose “Save as PDF” in the print destination.</p></div>

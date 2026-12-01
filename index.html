@@ -38,7 +38,7 @@ tailwind.config={theme:{extend:{colors:{fleet:{navy:'#102a43',blue:'#1769aa',min
 <div class="box dashboard-breakdown"><div class="dashboard-section-title"><div><span class="dashboard-kicker">MONEY IN / OUT</span><h2>Daily breakdown</h2></div><span class="dashboard-icon">◎</span></div><div id="dailyBreakdown"></div><div class="notice">Net profit = trip income − operating expenses − driver pay earned.</div></div>
 </div>
 <div class="box weekly-card"><div class="weekly-heading"><div><span class="dashboard-kicker">WEEKLY PERFORMANCE</span><h2>Weekly earnings</h2><p class="muted">Your fleet's totals for the selected week.</p></div><span class="week-pill">MON – SUN</span></div>
-<div class="week-controls"><div class="field"><label for="weekStart">Choose a date in the week</label><input id="weekStart" type="date"></div><button class="btn secondary" id="thisWeekBtn" type="button">This week</button></div>
+<div class="week-controls"><div class="field"><label for="weekStart">Choose a date in the week (Sunday–Saturday)</label><input id="weekStart" type="date"></div><button class="btn secondary" id="thisWeekBtn" type="button">This week</button></div><p class="muted">Weekly profit and driver settlements use the same Sunday–Saturday period. Driver pay is deducted once when earned; advances and settlements only update the outstanding driver balance.</p>
 <div class="notice" id="weekRangeLabel">Select a week to view its performance.</div>
 <div class="grid dashboard-week-metrics">
 <div class="card metric"><small>Weekly income</small><strong id="wIncome">KSh 0</strong></div>
