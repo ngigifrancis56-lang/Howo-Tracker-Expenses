@@ -1,6 +1,10 @@
 name: Build Apex Logistic Group Android APK
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
   workflow_run:
     workflows: ["pages build and deployment"]
